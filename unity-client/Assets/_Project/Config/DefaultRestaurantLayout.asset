@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11167bfe86ee4a9681bf09bfceaf038f, type: 3}
+  m_Name: DefaultRestaurantLayout
+  m_EditorClassIdentifier:
+  minimumGridCoordinate: {x: -7, y: -7}
+  maximumGridCoordinate: {x: 7, y: 7}
+  entranceGridPosition: {x: -6, y: -6}
+  seats:
+  - seatIndex: 0
+    area: 0
+    gridPosition: {x: 0, y: 4}
+    approachGridPosition: {x: -1, y: 3}
+    sortingOrderBase: 0
+  - seatIndex: 1
+    area: 0
+    gridPosition: {x: 1, y: 3}
+    approachGridPosition: {x: 0, y: 2}
+    sortingOrderBase: 0
+  - seatIndex: 2
+    area: 0
+    gridPosition: {x: 2, y: 2}
+    approachGridPosition: {x: 1, y: 1}
+    sortingOrderBase: 0
+  - seatIndex: 3
+    area: 0
+    gridPosition: {x: 3, y: 1}
+    approachGridPosition: {x: 2, y: 0}
+    sortingOrderBase: 0
+  - seatIndex: 4
+    area: 0
+    gridPosition: {x: 4, y: 0}
+    approachGridPosition: {x: 3, y: -1}
+    sortingOrderBase: 0
+  - seatIndex: 5
+    area: 1
+    gridPosition: {x: -3, y: 3}
+    approachGridPosition: {x: -4, y: 2}
+    sortingOrderBase: 0
+  - seatIndex: 6
+    area: 1
+    gridPosition: {x: -2, y: 2}
+    approachGridPosition: {x: -3, y: 1}
+    sortingOrderBase: 0
+  - seatIndex: 7
+    area: 1
+    gridPosition: {x: -4, y: 2}
+    approachGridPosition: {x: -5, y: 1}
+    sortingOrderBase: 0
+  - seatIndex: 8
+    area: 1
+    gridPosition: {x: -3, y: 1}
+    approachGridPosition: {x: -4, y: 0}
+    sortingOrderBase: 0
+  - seatIndex: 9
+    area: 1
+    gridPosition: {x: -5, y: 1}
+    approachGridPosition: {x: -6, y: 0}
+    sortingOrderBase: 0
+  - seatIndex: 10
+    area: 1
+    gridPosition: {x: -4, y: 0}
+    approachGridPosition: {x: -5, y: -1}
+    sortingOrderBase: 0
+  - seatIndex: 11
+    area: 1
+    gridPosition: {x: -6, y: 0}
+    approachGridPosition: {x: -7, y: -1}
+    sortingOrderBase: 0
+  - seatIndex: 12
+    area: 1
+    gridPosition: {x: -5, y: -1}
+    approachGridPosition: {x: -6, y: -2}
+    sortingOrderBase: 0
+  - seatIndex: 13
+    area: 2
+    gridPosition: {x: 2, y: -2}
+    approachGridPosition: {x: 1, y: -3}
+    sortingOrderBase: 0
+  - seatIndex: 14
+    area: 2
+    gridPosition: {x: 3, y: -3}
+    approachGridPosition: {x: 2, y: -4}
+    sortingOrderBase: 0
+  - seatIndex: 15
+    area: 2
+    gridPosition: {x: 4, y: -4}
+    approachGridPosition: {x: 3, y: -5}
+    sortingOrderBase: 0
+  - seatIndex: 16
+    area: 2
+    gridPosition: {x: 1, y: -3}
+    approachGridPosition: {x: 0, y: -4}
+    sortingOrderBase: 0
+  - seatIndex: 17
+    area: 2
+    gridPosition: {x: 2, y: -4}
+    approachGridPosition: {x: 1, y: -5}
+    sortingOrderBase: 0
+  - seatIndex: 18
+    area: 2
+    gridPosition: {x: 3, y: -5}
+    approachGridPosition: {x: 2, y: -6}
+    sortingOrderBase: 0
+  - seatIndex: 19
+    area: 2
+    gridPosition: {x: 0, y: -4}
+    approachGridPosition: {x: -1, y: -5}
+    sortingOrderBase: 0
+  - seatIndex: 20
+    area: 2
+    gridPosition: {x: 1, y: -5}
+    approachGridPosition: {x: 0, y: -6}
+    sortingOrderBase: 0
+  - seatIndex: 21
+    area: 2
+    gridPosition: {x: 2, y: -6}
+    approachGridPosition: {x: 1, y: -7}
+    sortingOrderBase: 0

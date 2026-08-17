@@ -1,0 +1,809 @@
+{
+  "info": {
+    "name": "PokemonPicnic Backend Smoke Tests",
+    "description": "Postman collection for testing PokemonPicnic backend auth, P4 economy, and P5 Pokemon progression. Import this collection plus the optional local environment JSON. Run Auth/Login first to set {{token}}, then run the Game/P4 and Game/P5 folders in order as needed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Shared helpers for the collection."
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api/v1"
+    },
+    {
+      "key": "username",
+      "value": "p4tester"
+    },
+    {
+      "key": "password",
+      "value": "test123456"
+    },
+    {
+      "key": "testEmail",
+      "value": "p4tester@example.com"
+    },
+    {
+      "key": "code",
+      "value": "000000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "visitId",
+      "value": ""
+    },
+    {
+      "key": "dishId",
+      "value": ""
+    },
+    {
+      "key": "pokemonId",
+      "value": ""
+    },
+    {
+      "key": "targetSpeciesId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Send register code",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"purpose\": \"register\",\n  \"username\": \"{{username}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/send-code"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('send-code returns 200/409 depending on existing user', function () {",
+                  "  pm.expect([200, 409]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.dev_code) pm.environment.set('code', json.dev_code);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register test user (optional)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{password}}\",\n  \"code\": \"{{code}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('register returns 201 or user already exists / code invalid', function () {",
+                  "  pm.expect([201, 400, 409]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.environment.set('token', json.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login and save token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('login succeeds', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('token', json.access_token);",
+                  "pm.test('token saved', function () { pm.expect(pm.environment.get('token')).to.be.ok; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Game / P4 smoke tests",
+      "item": [
+        {
+          "name": "GET /game/me baseline",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/game/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('me succeeds', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('baselineCoins', json.coins);",
+                  "pm.test('state fields exist', function () {",
+                  "  pm.expect(json).to.have.property('coins');",
+                  "  pm.expect(json).to.have.property('berries');",
+                  "  pm.expect(json).to.have.property('ingredients');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/sync valid session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_state\": {\n    \"day\": 3,\n    \"phase\": \"Business\",\n    \"hour\": 15.5,\n    \"isClosing\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/game/sync"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('valid sync succeeds', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /game/me confirms valid session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/game/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('session persisted', function () {",
+                  "  const ss = pm.response.json().session_state;",
+                  "  pm.expect(ss.day).to.eql(3);",
+                  "  pm.expect(ss.phase).to.eql('Business');",
+                  "  pm.expect(ss.hour).to.eql(15.5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/sync rejects economy snapshot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"coins\": 999999,\n  \"berries\": { \"文柚果\": 999 },\n  \"ingredients\": { \"吐司面包\": 999 },\n  \"session_state\": {\n    \"day\": 3,\n    \"phase\": \"Business\",\n    \"hour\": 16.0,\n    \"isClosing\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/game/sync"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('old economy snapshot is rejected', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/sync rollback ignored",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_state\": {\n    \"day\": 1,\n    \"phase\": \"Ready\",\n    \"hour\": 8.0,\n    \"isClosing\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/game/sync"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rollback request does not error', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /game/me confirms rollback did not overwrite",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/game/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('newer session kept after rollback attempt', function () {",
+                  "  const ss = pm.response.json().session_state;",
+                  "  pm.expect(ss.day).to.eql(3);",
+                  "  pm.expect(ss.hour).to.eql(15.5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/sync rejects invalid session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_state\": {\n    \"day\": \"bad\",\n    \"phase\": \"NotARealPhase\",\n    \"hour\": \"bad\",\n    \"isClosing\": false\n  }\n}"
+            },
+            "url": "{{baseUrl}}/game/sync"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('invalid session rejected', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/buy-ingredient buys 吐司面包",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ingredient\": \"吐司面包\",\n  \"qty\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/buy-ingredient"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('buy ingredient succeeds', function () { pm.response.to.have.status(200); });",
+                  "pm.test('has 吐司面包', function () { pm.expect(pm.response.json().ingredients['吐司面包']).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/buy-ingredient rejects unknown ingredient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ingredient\": \"不存在的食材\",\n  \"qty\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/buy-ingredient"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('unknown ingredient rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/buy-dish buys jam_toast atomically",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dish_id\": \"jam_toast\",\n  \"qty\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/buy-dish"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('buy dish succeeds', function () { pm.response.to.have.status(200); });",
+                  "pm.test('dish ingredients present', function () { const ing = pm.response.json().ingredients; pm.expect(ing['吐司面包']).to.be.at.least(1); pm.expect(ing['莓果酱']).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/buy-dish rejects unknown dish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dish_id\": \"missing_dish\",\n  \"qty\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/buy-dish"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('unknown dish rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/cook-dish cooks jam_toast",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dish_id\": \"jam_toast\"\n}"
+            },
+            "url": "{{baseUrl}}/game/cook-dish"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('cook dish succeeds when stocked', function () { pm.response.to.have.status(200); });",
+                  "pm.test('ingredients returned', function () { pm.expect(pm.response.json()).to.have.property('ingredients'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/earn-berries valid settlement berry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"berry\": \"橙橙果\",\n  \"qty\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/earn-berries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('earn settlement berry succeeds', function () { pm.response.to.have.status(200); });",
+                  "pm.test('berry present', function () { pm.expect(pm.response.json().berries['橙橙果']).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/earn-berries rejects large qty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"berry\": \"橙橙果\",\n  \"qty\": 100\n}"
+            },
+            "url": "{{baseUrl}}/game/earn-berries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('large earn qty rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/earn-berries rejects high value berry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"berry\": \"文柚果\",\n  \"qty\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/earn-berries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('non-settlement berry rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/sell-berries sells 橙橙果",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"berry\": \"橙橙果\",\n  \"qty\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/sell-berries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('sell berry succeeds after valid earn', function () { pm.response.to.have.status(200); });",
+                  "pm.test('coins returned', function () { pm.expect(pm.response.json()).to.have.property('coins'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Game / P5 smoke tests",
+      "item": [
+        {
+          "name": "GET /game/me includes P5 starters",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/game/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('me succeeds', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('P5 state exists', function () { pm.expect(json).to.have.property('p5'); pm.expect(json.p5.pokemon.length).to.be.at.least(3); });",
+                  "const firstEvolvable = (json.p5.pokemon || []).find(p => p.species && p.species.n_stage_ids && p.species.n_stage_ids.length > 0);",
+                  "if (firstEvolvable) {",
+                  "  pm.environment.set('pokemonId', String(firstEvolvable.id));",
+                  "  pm.environment.set('targetSpeciesId', firstEvolvable.species.n_stage_ids[0]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/customers/spawn saves visit and dish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"want_count\": 1,\n  \"dish_tier\": 1\n}"
+            },
+            "url": "{{baseUrl}}/game/customers/spawn"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('spawn succeeds', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('visitId', json.id);",
+                  "pm.environment.set('dishId', json.wants[0].dish_id);",
+                  "pm.test('visit has species and shiny flag', function () { pm.expect(json.species_id).to.be.ok; pm.expect(json).to.have.property('is_shiny'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/customers/settle grows affection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visit_id\": \"{{visitId}}\",\n  \"dish_id\": \"{{dishId}}\",\n  \"speed_score\": 5\n}"
+            },
+            "url": "{{baseUrl}}/game/customers/settle"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('settle succeeds', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('settlement returns growth fields', function () { pm.expect(json.base_affection_gain).to.be.above(0); pm.expect(json).to.have.property('updated_pokemon'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/customers/settle rejects duplicate visit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visit_id\": \"{{visitId}}\",\n  \"dish_id\": \"{{dishId}}\",\n  \"speed_score\": 5\n}"
+            },
+            "url": "{{baseUrl}}/game/customers/settle"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('duplicate settle rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/recruit requires enough affection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visit_id\": \"{{visitId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/game/recruit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('recruit either succeeds or lacks affection', function () { pm.expect([200, 400]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  pm.environment.set('pokemonId', String(json.pokemon.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /game/evolve validates selected individual",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pokemon_id\": {{pokemonId}},\n  \"target_species_id\": \"{{targetSpeciesId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/game/evolve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('evolve either succeeds or lacks affection', function () { pm.expect([200, 400]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

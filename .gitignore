@@ -1,0 +1,47 @@
+# ===== Unity =====
+unity-client/[Ll]ibrary/
+unity-client/[Tt]emp/
+unity-client/[Oo]bj/
+unity-client/[Bb]uild/
+unity-client/[Bb]uilds/
+unity-client/[Ll]ogs/
+unity-client/[Uu]ser[Ss]ettings/
+unity-client/[Mm]emoryCaptures/
+unity-client/[Rr]ecordings/
+# 导出到 web-host 的 WebGL 产物（按需取消注释忽略）
+# web-host/Build/
+# web-host/TemplateData/
+*.csproj
+*.sln
+*.unitypackage
+*.apk
+*.aab
+# 但保留关键的 git 资源（.gitkeep 等）
+!**/.gitkeep
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.env
+server/*.log
+server/.runtime/
+*.sqlite3
+
+# ===== Node / Web =====
+node_modules/
+dist/
+
+# ===== IDE / OS =====
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ===== Docker / 本地数据卷 =====
+mysql-data/
+redis-data/

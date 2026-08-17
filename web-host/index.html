@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <!-- 适配手机/平板：覆盖安全区、禁止缩放（游戏体验） -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1b1b2f" />
+  <title>宝可梦野餐 · PokemonPicnic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 游戏容器：自适应 PC / 手机 / 平板 -->
+  <div id="game-container">
+    <!-- Unity 渲染目标 -->
+    <canvas id="unity-canvas"
+            width="960" height="540"
+            tabindex="1"></canvas>
+
+    <!-- 加载层 -->
+    <div id="loading-screen">
+      <div class="loading-logo">🧺 PokemonPicnic</div>
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+      <div id="progress-text" class="progress-text">载入中… 0%</div>
+    </div>
+
+    <!-- 全屏按钮（移动端隐藏地址栏 / 全屏沉浸） -->
+    <button id="fullscreen-btn" type="button" title="全屏">⛶</button>
+  </div>
+
+  <!-- 加载 Unity WebGL 构建并驱动自适应 -->
+  <script src="loader.js?v=versioned-webgl-loader-2"></script>
+</body>
+</html>

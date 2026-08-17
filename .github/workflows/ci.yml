@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r server/requirements.txt
+      - name: Compile and test
+        working-directory: server
+        run: |
+          python -m compileall app
+          python -m unittest discover -s tests -v
+          python scripts/business_bond_h4_check.py
+          python scripts/business_chunk_jitter_check.py
+          python scripts/economy_balance_check.py --check
+          python scripts/generate_pokemon_summary.py --check

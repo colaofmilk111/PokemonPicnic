@@ -1,0 +1,3 @@
+# Alembic 迁移版本目录占位
+# 生成首个迁移：alembic revision --autogenerate -m "init"
+# 应用迁移：alembic upgrade head

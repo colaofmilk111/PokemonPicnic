@@ -1,0 +1,113 @@
+/* ===== 基础重置：全屏、无滚动、禁止移动端默认手势 ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #1b1b2f;
+  overflow: hidden;                 /* 游戏铺满，禁止页面滚动 */
+  overscroll-behavior: none;
+  touch-action: none;               /* 把触摸交给 Unity 处理 */
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* ===== 游戏容器：等比缩放铺满视口，保持游戏画布宽高比 ===== */
+#game-container {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #11111c;
+}
+
+#unity-canvas {
+  /* 让 Unity 自行设置内部分辨率；外层 CSS 负责等比缩放 */
+  width: 100%;
+  height: 100%;
+  max-width: 100vw;
+  max-height: 100vh;
+  object-fit: contain;              /* 保持比例，留黑边（而非拉伸） */
+  background: #000;
+  outline: none;
+  image-rendering: pixelated;       /* 像素风：禁用平滑 */
+  image-rendering: crisp-edges;
+}
+
+/* ===== 加载层 ===== */
+#loading-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: radial-gradient(circle at 50% 40%, #2a2a44, #11111c 70%);
+  color: #ffe9a8;
+  transition: opacity .4s ease;
+  z-index: 10;
+}
+
+.loading-logo {
+  font-size: clamp(20px, 5vw, 36px);
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.progress-track {
+  width: min(60vw, 320px);
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd24a, #ff8a3a);
+  transition: width .15s linear;
+}
+
+.progress-text {
+  font-size: 13px;
+  opacity: .8;
+}
+
+/* 隐藏加载层 */
+#loading-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ===== 全屏按钮 ===== */
+#fullscreen-btn {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  right: calc(env(safe-area-inset-right, 0px) + 8px);
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .45);
+  color: #ffe9a8;
+  font-size: 20px;
+  cursor: pointer;
+  z-index: 20;
+  backdrop-filter: blur(4px);
+}
+#fullscreen-btn:active { transform: scale(.92); }
+
+/* ===== 横屏提示（可选）：竖屏手机提示旋转 ===== */
+@media (max-width: 640px) and (orientation: portrait) {
+  #fullscreen-btn {
+    top: auto;
+    right: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    left: calc(env(safe-area-inset-left, 0px) + 8px);
+  }
+}

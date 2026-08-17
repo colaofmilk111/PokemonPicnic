@@ -1,0 +1,88 @@
+# 一键启动 MySQL + Redis + FastAPI 后端
+# 用法: docker compose up -d
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: picnic-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: pokemon_picnic
+      MYSQL_USER: ${MYSQL_USER:-picnic}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-picnic}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: picnic-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$REDIS_PASSWORD\" --appendonly yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build: ./server
+    container_name: picnic-server
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - ./server/.env
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-picnic}:${MYSQL_PASSWORD:-picnic}@mysql:3306/pokemon_picnic?charset=utf8mb4
+      REDIS_URL: redis://:${REDIS_PASSWORD:-change-me}@redis:6379/0
+      REDIS_REQUIRED_FOR_RISK_CONTROL: "true"
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,172.16.0.0/12}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      BUSINESS_RULES_VERSION: ${BUSINESS_RULES_VERSION:-p5-5g-3}
+    ports:
+      - "127.0.0.1:8000:8000"
+    # 首次启动会自动执行 alembic 升级（见 server/Dockerfile 的 entrypoint）
+
+  web:
+    image: caddy:2-alpine
+    container_name: picnic-web
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_HTTPS_HOST_PORT:-8443}:443"
+    volumes:
+      - ./web-host:/srv:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  mysql-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,5 @@
+# 预制体：宝可梦、野餐点、烹饪台、UI 面板等。
+# 建议预制体：
+#  - Pokemon_Base.prefab  （SpriteRenderer + PokemonEntity）
+#  - PicnicSpot.prefab    （PicnicSpot）
+#  - CookingStation.prefab

@@ -1,0 +1,42 @@
+{
+	servers :443 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 2s
+				allow 172.16.0.0/12
+			}
+			tls
+		}
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For X-Real-IP
+	}
+}
+
+(pokemonpicnic) {
+	encode zstd gzip
+
+	@webgl_files path / /index.html /loader.js /styles.css /build-version.json /Build/*
+	header @webgl_files {
+		Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+		Pragma "no-cache"
+		Expires "0"
+	}
+
+	handle /api/* {
+		reverse_proxy server:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+:80 {
+	import pokemonpicnic
+}
+
+picnic.example.com {
+	import pokemonpicnic
+}
